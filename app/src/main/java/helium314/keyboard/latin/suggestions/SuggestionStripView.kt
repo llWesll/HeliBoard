@@ -126,10 +126,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private val toolbarKeyLayoutParams = LinearLayout.LayoutParams(
         resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_edge_key_width),
         LinearLayout.LayoutParams.MATCH_PARENT
-    ).apply {
-        // A little breathing room makes the icon row easier to scan and tap.
-        setMargins(2.dpToPx(resources), 0, 2.dpToPx(resources), 0)
-    }
+    )
 
     init {
         val colors = Settings.getValues().mColors
@@ -140,15 +137,6 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         val toolbarHeight = min(toolbarExpandKey.layoutParams.height, resources.getDimension(R.dimen.config_suggestions_strip_height).toInt())
         toolbarExpandKey.layoutParams.height = toolbarHeight
         toolbarExpandKey.layoutParams.width = toolbarHeight // we want it square
-
-        // Give the expanded action row a soft, rounded surface similar to modern mobile keyboards.
-        val toolbarSurface = GradientDrawable().apply {
-            setColor(colors.get(ColorType.STRIP_BACKGROUND))
-            cornerRadius = 16.dpToPx(resources).toFloat()
-        }
-        toolbarContainer.background = toolbarSurface
-        toolbarContainer.setPadding(4.dpToPx(resources), 0, 4.dpToPx(resources), 0)
-
         colors.setBackground(toolbarExpandKey, ColorType.STRIP_BACKGROUND) // necessary because background is re-used for defaultToolbarBackground
         colors.setColor(toolbarExpandKey, ColorType.TOOL_BAR_EXPAND_KEY)
         colors.setColor(toolbarExpandKey.background, ColorType.TOOL_BAR_EXPAND_KEY_BACKGROUND)

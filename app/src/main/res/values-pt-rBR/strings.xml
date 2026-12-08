@@ -312,7 +312,7 @@
     <string name="auto_show_toolbar_summary">Mostrar a barra de ferramentas se a digitação começar ou se o texto é selecionado</string>
     <string name="auto_show_toolbar">Automaticamente mostrar a barra de ferramentas</string>
     <string name="auto_hide_toolbar">Ocultar barra de ferramentas automaticamente</string>
-    <string name="auto_hide_toolbar_summary">Esconder a barra de ferramentas quando sugestões ficam disponíveis</string>
+    <string name="auto_hide_toolbar_summary">Oculta a barra quando as sugestões aparecem. Toque na seta para abrir a barra novamente.</string>
     <string name="toast_msg_clipboard_copy">Conteúdo copiado</string>
     <string name="customize_currencies_detail">Configure um símbolo principal e até 6 secundários para moedas, separado com espaço</string>
     <string name="language_switch_key_behavior">Comportamento da tecla de alteração de idioma</string>
