@@ -337,6 +337,11 @@
     <string name="popup_keys_symbols" tools:keep="@string/popup_keys_symbols">Symbols</string>
     <!-- Title of the setting to set the toolbar mode -->
     <string name="toolbar_mode">Toolbar mode</string>
+    <string name="toolbar_section_display">Display</string>
+    <string name="toolbar_section_actions">Choose and arrange tools</string>
+    <string name="toolbar_section_behavior">Toolbar behavior</string>
+    <string name="toolbar_hide_tools_when_collapsed">Hide toolbar tools when collapsed</string>
+    <string name="toolbar_hide_tools_when_collapsed_summary">Keep the arrow visible so you can reopen the toolbar</string>
     <!-- Option to set the toolbar mode to show an expandable toolbar -->
     <string name="toolbar_mode_expandable" tools:keep="@string/toolbar_mode_expandable">Toolbar keys and suggestions</string>
     <!-- Option to set the toolbar mode to show the toolbar keys only -->
@@ -967,7 +972,7 @@ New dictionary:
     <!-- Title of the setting for hiding the toolbar automatically -->
     <string name="auto_hide_toolbar">Auto hide toolbar</string>
     <!-- Description of the setting for hiding the toolbar automatically -->
-    <string name="auto_hide_toolbar_summary">Hide the toolbar when suggestions appear. Tap the arrow to show the toolbar again.</string>
+    <string name="auto_hide_toolbar_summary">Hide the toolbar when suggestions become available</string>
     <!-- Toast message shown when content is copied to the clipboard -->
     <string name="toast_msg_clipboard_copy">Content copied</string>
     <!-- Title of the setting to customize icons for keyboard and toolbar keys -->

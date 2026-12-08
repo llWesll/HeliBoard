@@ -312,7 +312,7 @@
     <string name="auto_show_toolbar_summary">Mostrar a barra de ferramentas se a digitação começar ou se o texto é selecionado</string>
     <string name="auto_show_toolbar">Automaticamente mostrar a barra de ferramentas</string>
     <string name="auto_hide_toolbar">Ocultar barra de ferramentas automaticamente</string>
-    <string name="auto_hide_toolbar_summary">Oculta a barra quando as sugestões aparecem. Toque na seta para abrir a barra novamente.</string>
+    <string name="auto_hide_toolbar_summary">Esconder a barra de ferramentas quando sugestões ficam disponíveis</string>
     <string name="toast_msg_clipboard_copy">Conteúdo copiado</string>
     <string name="customize_currencies_detail">Configure um símbolo principal e até 6 secundários para moedas, separado com espaço</string>
     <string name="language_switch_key_behavior">Comportamento da tecla de alteração de idioma</string>
@@ -424,6 +424,11 @@
     <string name="prefs_emoji_skin_tone_neutral">Neutra</string>
     <string name="subtype_with_layout_generic">%1$s (%2$s)</string>
     <string name="toolbar_mode">Modo da barra de ferramentas</string>
+    <string name="toolbar_section_display">Exibição</string>
+    <string name="toolbar_section_actions">Escolher e organizar ferramentas</string>
+    <string name="toolbar_section_behavior">Comportamento da barra</string>
+    <string name="toolbar_hide_tools_when_collapsed">Ocultar ferramentas quando a barra estiver recolhida</string>
+    <string name="toolbar_hide_tools_when_collapsed_summary">Mantenha a seta visível para abrir a barra novamente</string>
     <string name="toolbar_hiding_global">Ocultar a área de transferência e as barras de ferramentas de emoji também</string>
     <string name="toolbar_mode_expandable">Teclas da barra de ferramentas e sugestões</string>
     <string name="toolbar_mode_toolbar_keys">Somente teclas da barra de ferramentas</string>
