@@ -25,7 +25,7 @@ import helium314.keyboard.settings.dialogs.ReorderDialog
 import helium314.keyboard.settings.GetIconOrEmpty
 
 @Composable
-fun ReorderSwitchPreference(setting: Setting, default: String, alwaysShowRestore: Boolean = false) {
+fun ReorderSwitchPreference(setting: Setting, default: String) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
     Preference(
         name = setting.title,
@@ -46,15 +46,8 @@ fun ReorderSwitchPreference(setting: Setting, default: String, alwaysShowRestore
                 KeyboardSwitcher.getInstance().setThemeNeedsReload()
             },
             onDismissRequest = { showDialog = false },
-            onNeutral = {
-                prefs.edit { remove(setting.key) }
-                KeyboardSwitcher.getInstance().setThemeNeedsReload()
-            },
-            neutralButtonText = when {
-                alwaysShowRestore -> stringResource(R.string.button_restore)
-                prefs.contains(setting.key) -> stringResource(R.string.button_default)
-                else -> null
-            },
+            onNeutral = { prefs.edit { remove(setting.key)} },
+            neutralButtonText = if (prefs.contains(setting.key)) stringResource(R.string.button_default) else null,
             items = items,
             title = { Text(setting.title) },
             displayItem = { item ->

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -38,12 +39,15 @@ fun PreferenceCategory(
     title: String,
     modifier: Modifier = Modifier,
 ) {
-    Text(
-        text = title,
-        modifier = modifier.padding(top = 20.dp, start = 20.dp, end = 12.dp, bottom = 8.dp),
-        color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.labelLarge
-    )
+    Column {
+        HorizontalDivider()
+        Text(
+            text = title,
+            modifier = modifier.padding(top = 12.dp, start = 16.dp, end = 8.dp, bottom = 8.dp),
+            color = MaterialTheme.colorScheme.secondary,
+            style = MaterialTheme.typography.titleSmall
+        )
+    }
 }
 
 @Composable
@@ -55,55 +59,46 @@ fun Preference(
     @DrawableRes icon: Int? = null,
     value: @Composable (RowScope.() -> Unit)? = null,
 ) {
-    Surface(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
-        tonalElevation = 1.dp
+            .clickable { onClick() }
+            .heightIn(min = 44.dp)
+            .padding(vertical = 10.dp, horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onClick() }
-                .heightIn(min = 58.dp)
-                .padding(vertical = 10.dp, horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (icon != null)
-                IconOrImage(icon, name, 32)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = name, style = MaterialTheme.typography.bodyLarge)
-                if (description != null) {
-                    CompositionLocalProvider(
-                        LocalTextStyle provides MaterialTheme.typography.bodyMedium,
-                        LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
-                    ) {
-                        Text(
-                            text = description,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
-                }
-            }
-            if (value != null) {
+        if (icon != null)
+            IconOrImage(icon, name, 32)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = name, style = MaterialTheme.typography.bodyLarge)
+            if (description != null) {
                 CompositionLocalProvider(
-                    LocalTextStyle provides LocalTextStyle.current.copy(
-                        textAlign = TextAlign.End,
-                        hyphens = Hyphens.Auto
-                    ),
+                    LocalTextStyle provides MaterialTheme.typography.bodyMedium,
                     LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(
-                            space = 8.dp,
-                            alignment = Alignment.End
-                        ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) { value() }
+                    Text(
+                        text = description,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
                 }
+            }
+        }
+        if (value != null) {
+            CompositionLocalProvider(
+                LocalTextStyle provides LocalTextStyle.current.copy(
+                    textAlign = TextAlign.End,
+                    hyphens = Hyphens.Auto
+                ),
+                LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(
+                        space = 8.dp,
+                        alignment = Alignment.End
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { value() }
             }
         }
     }
