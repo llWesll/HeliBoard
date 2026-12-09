@@ -7,17 +7,20 @@ package helium314.keyboard.latin.suggestions
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.ColorStateList
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
+import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.RippleDrawable
-import android.graphics.drawable.StateListDrawable
+import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.GestureDetector
 import android.view.GestureDetector.SimpleOnGestureListener
 import android.view.LayoutInflater
@@ -26,9 +29,12 @@ import android.view.View
 import android.view.View.OnLongClickListener
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
+import android.widget.GridLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.RelativeLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
@@ -47,6 +53,8 @@ import helium314.keyboard.latin.settings.DebugSettings
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.ToolbarKey
+import helium314.keyboard.settings.SettingsActivity2
+import helium314.keyboard.settings.SettingsDestination
 import helium314.keyboard.latin.utils.ToolbarMode
 import helium314.keyboard.latin.utils.addPinnedKey
 import helium314.keyboard.latin.utils.createToolbarKey
@@ -120,19 +128,18 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private val pinnedKeys: ViewGroup = findViewById(R.id.pinned_keys)
     private val suggestionsStrip: ViewGroup = findViewById(R.id.suggestions_strip)
     private val toolbarExpandKey = findViewById<ImageButton>(R.id.suggestions_strip_toolbar_key)
+    private val moreKey = findViewById<ImageButton>(R.id.suggestions_strip_more_key)
+    private var allKeysPopup: PopupWindow? = null
     private val incognitoIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.INCOGNITO.name, context)
     private val toolbarArrowIcon = KeyboardIconsSet.instance.getNewDrawable(KeyboardIconsSet.NAME_TOOLBAR_KEY, context)
+    private val defaultToolbarBackground: Drawable = toolbarExpandKey.background
     private val enabledToolKeyBackground = GradientDrawable()
     private var direction = 1 // 1 if LTR, -1 if RTL
 
     private val toolbarKeyLayoutParams = LinearLayout.LayoutParams(
         resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_edge_key_width),
         LinearLayout.LayoutParams.MATCH_PARENT
-    ).apply {
-        val gap = 3.dpToPx(resources)
-        marginStart = gap
-        marginEnd = gap
-    }
+    )
 
     init {
         val colors = Settings.getValues().mColors
@@ -143,21 +150,15 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         val toolbarHeight = min(toolbarExpandKey.layoutParams.height, resources.getDimension(R.dimen.config_suggestions_strip_height).toInt())
         toolbarExpandKey.layoutParams.height = toolbarHeight
         toolbarExpandKey.layoutParams.width = toolbarHeight // we want it square
-        colors.setBackground(toolbarExpandKey, ColorType.STRIP_BACKGROUND)
+        colors.setBackground(toolbarExpandKey, ColorType.STRIP_BACKGROUND) // necessary because background is re-used for defaultToolbarBackground
         colors.setColor(toolbarExpandKey, ColorType.TOOL_BAR_EXPAND_KEY)
         colors.setColor(toolbarExpandKey.background, ColorType.TOOL_BAR_EXPAND_KEY_BACKGROUND)
 
-        // Keep the action rail visually distinct from the suggestion strip and give it the
-        // softly rounded tray used by modern mobile keyboards. Colors still follow the active theme.
-        val railBackground = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = toolbarHeight / 2f
-            setColor(colors.get(ColorType.STRIP_BACKGROUND))
-            setStroke(1.dpToPx(resources), (colors.get(ColorType.TOOL_BAR_KEY_ENABLED_BACKGROUND) and 0x00ffffff) or 0x26000000)
-        }
-        toolbar.background = railBackground
-        val railPadding = 4.dpToPx(resources)
-        toolbar.setPadding(railPadding, 0, railPadding, 0)
+        // botão "..." (estilo Samsung): na barra de ferramentas abre todos os botões, nas sugestões abre mais sugestões
+        moreKey.setImageResource(R.drawable.ic_more_horiz)
+        colors.setBackground(moreKey, ColorType.STRIP_BACKGROUND)
+        colors.setColor(moreKey, ColorType.TOOL_BAR_EXPAND_KEY)
+        moreKey.setOnClickListener(this)
 
         // background indicator for pinned keys
         val color = colors.get(ColorType.TOOL_BAR_KEY_ENABLED_BACKGROUND) or -0x1000000 // ignore alpha (in Java this is more readable 0xFF000000)
@@ -168,8 +169,6 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         val mToolbarMode = if (isGone) ToolbarMode.HIDDEN else Settings.getValues().mToolbarMode
         if (mToolbarMode == ToolbarMode.TOOLBAR_KEYS) {
             setToolbarVisibility(true)
-        } else if (mToolbarMode == ToolbarMode.EXPANDABLE) {
-            setToolbarVisibility(false)
         }
 
         // toolbar keys setup (no need to hide them any more when locked, because then suggestion strip is gone anyway
@@ -177,6 +176,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             val button = createToolbarKey(context, key)
             button.layoutParams = toolbarKeyLayoutParams
             setupKey(button, colors)
+            button.background = CircleDrawable(colors.get(ColorType.KEY_BACKGROUND))
             toolbar.addView(button)
         }
         for (pinnedKey in getPinnedToolbarKeys(context.prefs())) {
@@ -188,6 +188,12 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             if (pinnedKeyInToolbar != null && Settings.getValues().mQuickPinToolbarKeys)
                 pinnedKeyInToolbar.background = enabledToolKeyBackground
         }
+        toolbarContainer.doOnNextLayout {
+            // set min with of the toolbar so the weight of the toolbar keys actually does something
+            // todo: results in requestLayout() improperly called by android.widget.LinearLayout during layout: running second layout pass
+            toolbar.minimumWidth = toolbarContainer.width
+        }
+
         updateKeys()
     }
 
@@ -240,7 +246,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     fun setToolbarVisibility(toolbarVisible: Boolean) {
-        pinnedKeys.isVisible = !toolbarVisible && !Settings.getValues().mToolbarHideToolsWhenCollapsed
+        pinnedKeys.isVisible = !toolbarVisible
         suggestionsStrip.isVisible = !toolbarVisible
         toolbarContainer.isVisible = toolbarVisible
 
@@ -295,6 +301,8 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     fun dismissMoreSuggestionsPanel() {
+        allKeysPopup?.dismiss()
+        allKeysPopup = null
         moreSuggestionsView.dismissPopupKeysPanel()
     }
 
@@ -347,6 +355,12 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             return
         }
         AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS)
+        if (view === moreKey) {
+            if (toolbarContainer.isVisible) showAllToolbarKeysPanel()
+            else if (isShowingMoreSuggestionPanel) dismissMoreSuggestionsPanel()
+            else showMoreSuggestions()
+            return
+        }
         if (view === toolbarExpandKey) {
             setToolbarVisibility(toolbarContainer.visibility != VISIBLE)
         }
@@ -389,7 +403,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
                 addPinnedKey(context.prefs(), tag)
             } else {
                 removePinnedKey(context.prefs(), tag)
-                toolbar.findViewWithTag<View>(tag).background = createToolbarKeyBackground(Settings.getValues().mColors)
+                toolbar.findViewWithTag<View>(tag).background = CircleDrawable(Settings.getValues().mColors.get(ColorType.KEY_BACKGROUND))
                 pinnedKeys.removeView(pinnedKeyView)
             }
         }
@@ -437,6 +451,88 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             return true
         }
         return showMoreSuggestions()
+    }
+
+    /** Painel estilo Samsung: todos os botões da barra com nome, e um "+" que abre a tela da barra de ferramentas. */
+    private fun showAllToolbarKeysPanel() {
+        if (allKeysPopup?.isShowing == true) {
+            allKeysPopup?.dismiss()
+            allKeysPopup = null
+            return
+        }
+        val colors = Settings.getValues().mColors
+        val columns = 4
+        val cellPadding = 8.dpToPx(resources)
+        val circleSize = 52.dpToPx(resources)
+        val grid = GridLayout(context)
+        grid.columnCount = columns
+        grid.setPadding(cellPadding, cellPadding * 2, cellPadding, cellPadding)
+
+        fun addCell(icon: View, label: String) {
+            val cell = LinearLayout(context)
+            cell.orientation = LinearLayout.VERTICAL
+            cell.gravity = Gravity.CENTER_HORIZONTAL
+            cell.setPadding(0, cellPadding, 0, cellPadding)
+            cell.addView(icon, LinearLayout.LayoutParams(circleSize, circleSize))
+            val text = TextView(context)
+            text.text = label
+            text.gravity = Gravity.CENTER
+            text.maxLines = 2
+            text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            text.setTextColor(colors.get(ColorType.KEY_TEXT))
+            cell.addView(text, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            val params = GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f))
+            params.width = 0
+            grid.addView(cell, params)
+        }
+
+        for (key in getEnabledToolbarKeys(context.prefs())) {
+            if (key == ToolbarKey.VOICE && !Settings.getValues().mShowsVoiceInputKey) continue
+            val button = createToolbarKey(context, key)
+            colors.setColor(button, ColorType.TOOL_BAR_KEY)
+            button.background = CircleDrawable(colors.get(ColorType.KEY_BACKGROUND))
+            button.setOnClickListener { view ->
+                allKeysPopup?.dismiss()
+                allKeysPopup = null
+                onClickToolbarKey(view) { listener.onCodeInput(it, Constants.SUGGESTION_STRIP_COORDINATE, Constants.SUGGESTION_STRIP_COORDINATE, false) }
+            }
+            addCell(button, button.contentDescription?.toString() ?: key.name)
+        }
+
+        val plus = TextView(context)
+        plus.text = "+"
+        plus.gravity = Gravity.CENTER
+        plus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
+        plus.setTextColor(colors.get(ColorType.KEY_TEXT))
+        plus.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.TRANSPARENT)
+            setStroke(2.dpToPx(resources), colors.get(ColorType.KEY_TEXT))
+        }
+        plus.setOnClickListener {
+            allKeysPopup?.dismiss()
+            allKeysPopup = null
+            openToolbarSettings()
+        }
+        addCell(plus, resources.getString(R.string.toolbar_customize_buttons))
+
+        val scroll = ScrollView(context)
+        scroll.addView(grid)
+        colors.setBackground(scroll, ColorType.STRIP_BACKGROUND)
+
+        val panelHeight = (rootView.height - height).coerceAtLeast(200.dpToPx(resources))
+        val popup = PopupWindow(scroll, width, panelHeight)
+        popup.isOutsideTouchable = true
+        popup.showAsDropDown(this, 0, 0)
+        allKeysPopup = popup
+    }
+
+    private fun openToolbarSettings() {
+        val intent = Intent()
+        intent.setClass(context, SettingsActivity2::class.java)
+        intent.putExtra("destination", SettingsDestination.Toolbar)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        context.startActivity(intent)
     }
 
     private fun showMoreSuggestions(): Boolean {
@@ -555,31 +651,9 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private fun setupKey(view: ImageButton, colors: Colors) {
         view.setOnClickListener(this)
         view.setOnLongClickListener(this)
-        (view.layoutParams as LinearLayout.LayoutParams).weight = 0f
+        (view.layoutParams as LinearLayout.LayoutParams).weight = 1f
         colors.setColor(view, ColorType.TOOL_BAR_KEY)
-        view.background = createToolbarKeyBackground(colors)
-    }
-
-    private fun createToolbarKeyBackground(colors: Colors): Drawable {
-        val accent = colors.get(ColorType.TOOL_BAR_KEY_ENABLED_BACKGROUND)
-        val activeFace = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(Color.argb(42, Color.red(accent), Color.green(accent), Color.blue(accent)))
-        }
-        val normalFace = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(Color.TRANSPARENT)
-        }
-        val stateBackground = StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_activated), activeFace)
-            addState(intArrayOf(), normalFace)
-        }
-        val rippleColor = Color.argb(58, Color.red(accent), Color.green(accent), Color.blue(accent))
-        return RippleDrawable(
-            ColorStateList.valueOf(rippleColor),
-            stateBackground,
-            GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) }
-        )
+        colors.setBackground(view, ColorType.STRIP_BACKGROUND)
     }
 
     companion object {
@@ -588,4 +662,20 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         private const val DEBUG_INFO_TEXT_SIZE_IN_DIP = 6.5f
         private val TAG = SuggestionStripView::class.java.simpleName
     }
+}
+
+/** Fundo redondo dos botões da barra de ferramentas (estilo Samsung), sempre um círculo mesmo que o botão não seja quadrado. */
+private class CircleDrawable(color: Int) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val radius = min(b.width(), b.height()) * 0.42f
+        canvas.drawCircle(b.exactCenterX(), b.exactCenterY(), radius, paint)
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }

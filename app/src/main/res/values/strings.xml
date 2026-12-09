@@ -337,11 +337,6 @@
     <string name="popup_keys_symbols" tools:keep="@string/popup_keys_symbols">Symbols</string>
     <!-- Title of the setting to set the toolbar mode -->
     <string name="toolbar_mode">Toolbar mode</string>
-    <string name="toolbar_section_display">Display</string>
-    <string name="toolbar_section_actions">Choose and arrange tools</string>
-    <string name="toolbar_section_behavior">Toolbar behavior</string>
-    <string name="toolbar_hide_tools_when_collapsed">Hide toolbar tools when collapsed</string>
-    <string name="toolbar_hide_tools_when_collapsed_summary">Keep the arrow visible so you can reopen the toolbar</string>
     <!-- Option to set the toolbar mode to show an expandable toolbar -->
     <string name="toolbar_mode_expandable" tools:keep="@string/toolbar_mode_expandable">Toolbar keys and suggestions</string>
     <!-- Option to set the toolbar mode to show the toolbar keys only -->
@@ -1326,5 +1321,7 @@ New dictionary:
      string will probably be removed once data gathering is finished (end of 2026 latest) -->
     <string name="gesture_data_swipe_o_scope">Tool for visualizing gesture data: &lt;a href=%s&gt;Swipe-O-Scope&lt;/a&gt;</string>
 
+    <string name="toolbar_more_key_description" translatable="false">Mais botões</string>
+    <string name="toolbar_customize_buttons" translatable="false">Personalizar</string>
     <!-- new strings should go above the section for gesture data gathering -->
 </resources>
